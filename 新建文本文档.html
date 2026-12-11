@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>网页贪吃蛇</title>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #2c3e50; /* 深色背景 */
+            color: white;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        canvas {
+            border: 5px solid #ecf0f1;
+            background-color: #000;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+        #score {
+            font-size: 24px;
+            margin: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>贪吃蛇游戏</h1>
+    <div id="score">分数: 0</div>
+    <!-- 游戏画布 -->
+    <canvas id="gameCanvas" width="400" height="400"></canvas>
+    <p>使用键盘 ↑ ↓ ← → 控制方向</p>
+
+<script>
+    // 1. 获取画布和上下文
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreElement = document.getElementById('score');
+
+    // 2. 游戏变量设置
+    const gridSize = 20; // 每个格子的大小
+    const tileCount = canvas.width / gridSize; // 格子数量 (20x20)
+    
+    let snake = []; // 蛇身数组，存每一节的坐标 {x, y}
+    let food = {x: 0, y: 0}; // 食物坐标
+    let dx = 0; // 横向速度 (1:右, -1:左)
+    let dy = 0; // 纵向速度 (1:下, -1:上)
+    let score = 0;
+    let gameLoop; // 定时器ID
+
+    // 3. 初始化游戏
+    function initGame() {
+        // 初始蛇身（3节）
+        snake = [
+            {x: 10, y: 10},
+            {x: 9, y: 10},
+            {x: 8, y: 10}
+        ];
+        dx = 1; // 初始向右移动
+        dy = 0;
+        score = 0;
+        scoreElement.innerText = "分数: 0";
+        
+        placeFood(); // 生成食物
+        
+        // 清除旧的定时器，防止速度变快
+        if (gameLoop) clearInterval(gameLoop);
+        // 开启游戏循环，每100毫秒执行一次 main 函数
+        gameLoop = setInterval(main, 100); 
+    }
+
+    // 4. 生成食物
+    function placeFood() {
+        // 随机生成坐标，并对齐到网格
+        food.x = Math.floor(Math.random() * tileCount);
+        food.y = Math.floor(Math.random() * tileCount);
+        
+        // 防止食物生成在蛇身上
+        for (let part of snake) {
+            if (part.x === food.x && part.y === food.y) {
+                placeFood(); // 递归重新生成
+            }
+        }
+    }
+
+    // 5. 游戏主循环
+    function main() {
+        // --- 逻辑更新 ---
+        
+        // 计算新蛇头位置
+        const head = { x: snake[0].x + dx, y: snake[0].y + dy };
+
+        // 撞墙检测
+        if (head.x < 0 || head.x >= tileCount || head.y < 0 || head.y >= tileCount) {
+            alert("游戏结束！得分: " + score);
+            initGame(); // 重新开始
+            return;
+        }
+
+        // 撞自己检测
+        for (let i = 0; i < snake.length; i++) {
+            if (head.x === snake[i].x && head.y === snake[i].y) {
+                alert("撞到自己了！得分: " + score);
+                initGame();
+                return;
+            }
+        }
+
+        // 把新头加到数组最前面
+        snake.unshift(head);
+
+        // 判断是否吃到食物
+        if (head.x === food.x && head.y === food.y) {
+            score += 10;
+            scoreElement.innerText = "分数: " + score;
+            placeFood(); // 重新生成食物
+            // 注意：吃到食物时，不执行 pop()，蛇就变长了
+        } else {
+            snake.pop(); // 没吃到食物，去掉尾巴，保持长度不变
+        }
+
+        // --- 画面绘制 ---
+        
+        // 清空画布
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // 画食物 (红色)
+        ctx.fillStyle = '#e74c3c';
+        ctx.fillRect(food.x * gridSize, food.y * gridSize, gridSize, gridSize);
+
+        // 画蛇 (绿色)
+        ctx.fillStyle = '#2ecc71';
+        for (let part of snake) {
+            // 稍微留一点缝隙让蛇看起来是一节一节的
+            ctx.fillRect(part.x * gridSize + 1, part.y * gridSize + 1, gridSize - 2, gridSize - 2);
+        }
+    }
+
+    // 6. 键盘控制
+    document.addEventListener('keydown', (e) => {
+        // 防止按方向键页面滚动
+        if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].indexOf(e.code) > -1) {
+            e.preventDefault();
+        }
+
+        // 方向控制（防止180度掉头）
+        if (e.key === 'ArrowUp' && dy === 0) { dx = 0; dy = -1; }
+        if (e.key === 'ArrowDown' && dy === 0) { dx = 0; dy = 1; }
+        if (e.key === 'ArrowLeft' && dx === 0) { dx = -1; dy = 0; }
+        if (e.key === 'ArrowRight' && dx === 0) { dx = 1; dy = 0; }
+    });
+
+    // 启动游戏
+    initGame();
+
+</script>
+</body>
+</html>
